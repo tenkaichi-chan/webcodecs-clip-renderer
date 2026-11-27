@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebCodecs clip renderer demo</title>
+<style>
+  :root { --bg: #0f1115; --fg: #eef0f4; --muted: #9aa1ad; --line: #2a2f3a; --accent: #ffd23f; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; padding: 24px 16px 48px; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 6px; }
+  p { color: var(--muted); margin: 0 0 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+  label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+  input { background: #171a21; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+  input[type=number] { width: 110px; }
+  input[type=text] { width: 220px; }
+  button { background: var(--accent); color: #1a1300; border: 0; border-radius: 8px; padding: 10px 18px; font: 600 1rem system-ui; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .out { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  canvas, video { width: 270px; aspect-ratio: 9 / 16; background: #000; border-radius: 12px; border: 1px solid var(--line); }
+  #status { font-family: ui-monospace, monospace; font-size: .9rem; color: var(--muted); min-height: 1.5em; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>WebCodecs clip renderer</h1>
+  <p>Pick an MP4, choose a start time and length, and get a 1080×1920 vertical clip with a caption, rendered frame by frame in your browser. Nothing is uploaded. <a href="https://github.com/tenkaichi-chan/webcodecs-clip-renderer">Source</a></p>
+  <div class="row">
+    <label>Video (MP4 or MOV)<input type="file" id="file" accept="video/mp4,video/quicktime,.mp4,.mov"></label>
+    <label>Start (s)<input type="number" id="start" value="0" min="0" step="0.5"></label>
+    <label>Length (s)<input type="number" id="len" value="10" min="1" max="120" step="1"></label>
+    <label>Caption<input type="text" id="cap" value="WAIT FOR IT"></label>
+    <button id="go" disabled>Render clip</button>
+  </div>
+  <div id="status"></div>
+  <div class="out"><canvas id="preview"></canvas><video id="result" controls playsinline hidden></video></div>
+  <p id="dl"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script type="module">
+  import { renderClip, openMp4, isSupported, coverCrop } from "./clip-renderer.js";
+  const $ = id => document.getElementById(id);
+  let src = null;
+  if (!isSupported()) $("status").textContent = "This browser doesn't support WebCodecs. Try Chrome or Edge on a computer.";
+  $("file").addEventListener("change", async () => {
+    const f = $("file").files[0]; if (!f) return;
+    $("status").textContent = "Reading the file's index…";
+    try { src = await openMp4(f); $("status").textContent = `${f.name}: ${src.duration.toFixed(1)} s, ${src.video.video.width}×${src.video.video.height}, ${src.video.codec}${src.audio ? ", " + src.audio.codec : ", no audio"}`; $("go").disabled = !isSupported(); }
+    catch (e) { src = null; $("go").disabled = true; $("status").textContent = "Can't use this file: " + e.message; }
+  });
+  $("go").addEventListener("click", async () => {
+    $("go").disabled = true; $("result").hidden = true; $("dl").textContent = "";
+    const caption = $("cap").value.trim().toUpperCase();
+    const t0 = performance.now();
+    try {
+      const blob = await renderClip(src, {
+        start: +$("start").value, duration: +$("len").value, canvas: $("preview"),
+        draw(ctx, frame, t, info) {
+          coverCrop(ctx, frame, t, info);
+          if (!caption) return;
+          const pop = Math.min(1, t / 0.35), size = Math.round(info.width * 0.085 * (0.7 + 0.3 * pop));
+          ctx.font = `900 ${size}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.lineJoin = "round"; ctx.lineWidth = size * 0.18; ctx.strokeStyle = "rgba(0,0,0,.85)";
+          ctx.strokeText(caption, info.width / 2, info.height * 0.16); ctx.fillStyle = "#fff"; ctx.fillText(caption, info.width / 2, info.height * 0.16);
+        },
+        onProgress: p => { $("status").textContent = `Rendering… ${Math.round(p * 100)}%`; },
+      });
+      const url = URL.createObjectURL(blob);
+      $("result").src = url; $("result").hidden = false;
+      $("status").textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${(blob.size / 1048576).toFixed(1)} MB`;
+      const a = document.createElement("a"); a.href = url; a.download = "clip.mp4"; a.textContent = "Download clip.mp4"; $("dl").append(a);
+    } catch (e) { $("status").textContent = "Render failed: " + e.message; }
+    $("go").disabled = false;
+  });
+</script>
+</body>
+</html>

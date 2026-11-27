@@ -1,0 +1,14 @@
+{
+  "name": "webcodecs-clip-renderer",
+  "version": "1.0.0",
+  "description": "Cut and re-render vertical clips from MP4s in the browser, frame by frame with WebCodecs. Smooth even in background tabs.",
+  "type": "module",
+  "main": "clip-renderer.js",
+  "exports": "./clip-renderer.js",
+  "files": ["clip-renderer.js"],
+  "peerDependencies": { "mp4box": "^0.5.2", "mp4-muxer": "^5.2.2" },
+  "keywords": ["webcodecs", "video", "mp4", "browser", "shorts", "tiktok", "vertical-video", "clip", "canvas"],
+  "author": "tenkaichi-chan",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/tenkaichi-chan/webcodecs-clip-renderer.git" }
+}
