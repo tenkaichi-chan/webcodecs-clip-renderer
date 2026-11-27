@@ -54,7 +54,7 @@ In `draw`, `frame` is a WebCodecs `VideoFrame`. Use `frame.displayWidth`/`displa
 
 ## Credits
 
-Built for [ReelMyGame](https://hypecut.pages.dev), a free browser tool that turns gameplay recordings into Shorts. Uses [mp4box.js](https://github.com/gpac/mp4box.js) (BSD-3) for reading MP4s and [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT) for writing them.
+Built for [ReelMyGame](https://reelmygame.pages.dev), a free browser tool that turns gameplay recordings into Shorts. Uses [mp4box.js](https://github.com/gpac/mp4box.js) (BSD-3) for reading MP4s and [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT) for writing them.
 
 ## Licence
 
